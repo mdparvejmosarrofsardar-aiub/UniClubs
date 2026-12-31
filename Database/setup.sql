@@ -1,4 +1,3 @@
--- UniClubs local demo database. Import with phpMyAdmin; preserves existing tables/data.
 CREATE DATABASE IF NOT EXISTS uniclubs_aiub CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE uniclubs_aiub;
 CREATE TABLE IF NOT EXISTS categories (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(80) NOT NULL UNIQUE);
@@ -79,10 +78,6 @@ INSERT IGNORE INTO users(name,email,department,password_hash,role,club_id) VALUE
 INSERT IGNORE INTO users(name,email,department,password_hash,role,club_id) VALUES('Demo Admin','admin@uniclubs.test','Administration','$2y$10$UBFG1ZCirYwtsiA5SMdrE.HAXHq.7zCj3EuGViV9V7wsiqX0aDOWu','admin',NULL);
 INSERT INTO policies(title,content) SELECT 'Respectful participation','Treat all members respectfully and follow club and university guidelines.' WHERE NOT EXISTS(SELECT 1 FROM policies WHERE title='Respectful participation');
 
--- DEMO DATA FOR MANUAL FEATURE TESTING
--- Local demonstration only. All demo accounts use Demo1234!
--- Existing records are not overwritten. Reimporting inserts only missing seed records.
-
 START TRANSACTION;
 
 SET @demo_hash = '$2y$10$UBFG1ZCirYwtsiA5SMdrE.HAXHq.7zCj3EuGViV9V7wsiqX0aDOWu';
@@ -90,7 +85,6 @@ SET @acc = (SELECT id FROM clubs WHERE name='AIUB Computer Club (ACC)');
 SET @student = (SELECT id FROM users WHERE email='student@uniclubs.test');
 SET @advisor = (SELECT id FROM users WHERE email='advisor@uniclubs.test');
 
--- Additional student accounts for approval, rejection, withdrawal and account tests.
 INSERT IGNORE INTO users(name,email,department,password_hash,role,active,deleted_at) VALUES
 ('Demo Applicant One','applicant1@uniclubs.test','CSE',@demo_hash,'student',1,NULL),
 ('Demo Applicant Two','applicant2@uniclubs.test','EEE',@demo_hash,'student',1,NULL),
@@ -104,7 +98,6 @@ INSERT IGNORE INTO users(name,email,department,password_hash,role,active,deleted
 ('Demo Role Assignment','assignment@uniclubs.test','CSE',@demo_hash,'student',1,NULL),
 ('Demo Rejected Deletion','deletion-rejected@uniclubs.test','English',@demo_hash,'student',1,NULL);
 
--- Student membership history for the six workflow states.
 INSERT IGNORE INTO memberships(student_id,club_id,reason,interests,status)
 SELECT @student,id,'I want to learn and contribute to club activities.','Programming, teamwork','approved'
 FROM clubs WHERE name='AIUB Computer Club (ACC)';
@@ -124,7 +117,6 @@ INSERT IGNORE INTO memberships(student_id,club_id,reason,interests,status)
 SELECT @student,id,'I want to volunteer for campus events.','Volunteering','withdrawal_requested'
 FROM clubs WHERE name='AIUB Volunteer Unit';
 
--- ACC executive's actionable applications and withdrawal requests.
 INSERT IGNORE INTO memberships(student_id,club_id,reason,interests,status)
 SELECT id,@acc,'I want to learn programming and join technical workshops.','Programming','pending'
 FROM users WHERE email IN ('applicant1@uniclubs.test','applicant2@uniclubs.test');
@@ -135,7 +127,6 @@ INSERT IGNORE INTO memberships(student_id,club_id,reason,interests,status)
 SELECT id,@acc,'I want to contribute to the club.','Software development','approved'
 FROM users WHERE email='member@uniclubs.test';
 
--- Duties with dates relative to the day of import.
 INSERT INTO duties(membership_id,task,due_date,completed)
 SELECT m.id,'Demo: prepare workshop attendance list',DATE_ADD(CURDATE(),INTERVAL 5 DAY),0
 FROM memberships m
@@ -152,7 +143,6 @@ FROM memberships m JOIN users u ON u.id=m.student_id
 WHERE u.email='member@uniclubs.test' AND m.club_id=@acc AND m.status='approved'
 AND NOT EXISTS(SELECT 1 FROM duties d WHERE d.membership_id=m.id AND d.task='Demo: organize workshop materials');
 
--- Activities: review, revise, publish, complete, feedback and evaluation.
 INSERT INTO activities(club_id,title,activity_date,venue,description,budget,plan_status,budget_status,plan_comment,budget_comment,status,summary)
 SELECT @acc,s.title,DATE_ADD(CURDATE(),INTERVAL s.days DAY),s.venue,s.description,s.budget,s.plan_status,s.budget_status,s.plan_comment,s.budget_comment,s.status,s.summary
 FROM (
@@ -167,7 +157,6 @@ FROM (
 ) s
 WHERE NOT EXISTS(SELECT 1 FROM activities a WHERE a.club_id=@acc AND a.title=s.title);
 
--- One previously submitted feedback and evaluation; PHP Fundamentals remains open.
 INSERT IGNORE INTO feedback(activity_id,student_id,rating,comments)
 SELECT id,@student,5,'The design session was helpful and the practical exercise was clear.'
 FROM activities WHERE club_id=@acc AND title='Demo: UI Design Session' AND status='completed'
@@ -176,7 +165,6 @@ INSERT IGNORE INTO evaluations(activity_id,advisor_id,rating,recommendations)
 SELECT id,@advisor,4,'Provide more time for hands-on practice in future sessions.'
 FROM activities WHERE club_id=@acc AND title='Demo: UI Design Session' AND status='completed';
 
--- University policies and admin account-deletion review queue.
 INSERT INTO policies(title,content)
 SELECT 'Demo: Activity participation','Students should attend registered activities on time and follow the instructions of club executives.'
 WHERE NOT EXISTS(SELECT 1 FROM policies WHERE title='Demo: Activity participation');
